@@ -4,6 +4,18 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, createContext, useContext, ReactNode } from "react";
 import { BrowserProvider, Signer } from "ethers";
 
+// WorldLand EVM config
+const WORLDLAND_CHAIN_ID = 10395; 
+const WORLDLAND_HEX_CHAIN_ID = `0x289B`; // 10395 in hex
+const WORLDLAND_RPC_URL = "https://gwangju.worldland.foundation";
+const WORLDLAND_CHAIN_NAME = "WorldLand Testnet";
+const WORLDLAND_NATIVE_CURRENCY = {
+  name: "TWLC",
+  symbol: "TWLC",
+  decimals: 18,
+};
+const WORLDLAND_BLOCK_EXPLORER = "https://testscan.worldland.foundation";
+
 interface WalletContextState {
   address: string | null;
   connect: () => Promise<void>;
@@ -34,11 +46,11 @@ export function Providers({ children }: { children: ReactNode }) {
         const _signer = await provider.getSigner();
         setSigner(_signer);
 
-        // Switch or ADD WorldLand network (Chain ID: 103 -> 0x67)
+        // Switch or ADD WorldLand network
         try {
           await (window as any).ethereum.request({
             method: "wallet_switchEthereumChain",
-            params: [{ chainId: "0x67" }],
+            params: [{ chainId: WORLDLAND_HEX_CHAIN_ID }],
           });
         } catch (switchError: any) {
           if (switchError.code === 4902) {
@@ -46,11 +58,11 @@ export function Providers({ children }: { children: ReactNode }) {
               method: "wallet_addEthereumChain",
               params: [
                 {
-                  chainId: "0x67",
-                  chainName: "WorldLand",
-                  rpcUrls: ["https://103.rpc.thirdweb.com"],
-                  nativeCurrency: { name: "Worldland", symbol: "WLC", decimals: 18 },
-                  blockExplorerUrls: ["https://scan.worldland.foundation"],
+                  chainId: WORLDLAND_HEX_CHAIN_ID,
+                  chainName: WORLDLAND_CHAIN_NAME,
+                  rpcUrls: [WORLDLAND_RPC_URL],
+                  nativeCurrency: WORLDLAND_NATIVE_CURRENCY,
+                  blockExplorerUrls: [WORLDLAND_BLOCK_EXPLORER],
                 },
               ],
             });
