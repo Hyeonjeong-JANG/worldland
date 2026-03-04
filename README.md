@@ -1,61 +1,64 @@
-# SUMTEO (WorldLand Version)
+# 📚 SUMTEO (숨터)
 
-**"Together, we read to the end."**
-A Social Reading & Utility Platform leveraging the WorldLand EVM for "Proof of Finish".
+**"함께 읽으면, 끝까지 읽는다."**  
+숨터(SUMTEO)는 도서관이나 카페에서의 몰입(Flow)을 디지털로 구현한 소셜 독서 플랫폼입니다. WorldLand EVM을 활용하여 유저의 '완독 기록'을 온체인 증명으로 발행하고 영구 소유하게 만듭니다.
 
-## Vision
+[English Version 🇺🇸](./README.en.md)
 
-SUMTEO digitizes the focus environment of a library or a cafe. Our platform addresses the problem where 60% of adults finish zero books a year by creating a shared online reading space. Users can see others focusing around them, acting as social pressure and motivation.
-Once a user finishes reading a book and verifies it with a community-generated quiz, the completion record is permanently minted as an immutable blockchain transaction on the WorldLand network.
+---
 
-## Why WorldLand?
+## 🚀 문제와 해결
 
-Unlike traditional Web2 setups where a user's reading legacy is lost if a company shuts down, or legacy blockchains like Ethereum where transaction fees can cost several dollars, WorldLand perfectly solves both. By using WorldLand EVM:
+**문제:** 성인의 60%가 1년에 단 한 권의 책도 완독하지 못합니다. 이것은 의지가 아닌, 홀로 고립된 환경의 문제입니다.  
+**해결:** 숨터는 사용자가 같은 숲속(디지털 공간)에 모여 집중하는 환경을 조성합니다. 앉아있는 동안 모래시계가 작동하며 서로의 집중 시간을 가시화하여 사회적 동기를 부여합니다.
 
-1. Users own their data forever.
-2. Transaction fees are less than a fraction of a cent (< 0.1 KRW).
-   This unbeatable cost vs permanence ratio makes WorldLand the only logical foundation for a daily-habit utility like reading.
+## ✨ 주요 기능
 
-## WorldLand Grant Alignment
+- **디지털 집중 공간 (Metaverse):** WebGL 기반의 도트 픽셀 숲 공간에서 다른 사용자와 함께 독서 경험 공유
+- **집중 타이머:** 자리에 앉음과 동시에 작동하는 세션 타이머
+- **완독 증명 (Proof of Reading):** 다른 사용자가 출제한 퀴즈를 통과하거나, 직접 작성한 서평 등의 검증을 통해 온체인 트랜잭션 수록
+- **보상과 연결:** 읽고 쓰는 행위에 따라 보상을 획득하고 커뮤니티 연결을 통해 다음 독서의 원동력 형성
 
-1. **Wallet Growth & Frictionless Onboarding:**
-   Through Account Abstraction (AA), users automatically get a Web3 wallet in the background the moment they sign up. This bridges millions of Web2 non-crypto users into the WorldLand ecosystem effortlessly.
-2. **Sustainable Participation:**
-   Unlike one-off token mining drops, SUMTEO creates sustainable, highly valuable Daily Active Transactions on the network whenever a user engages with their reading habits.
-3. **Mass Ecosystem Expansion:**
-   By targeting a universal everyday habit (reading), we penetrate the mass market out of standard crypto investors.
+## 🌍 왜 WorldLand 블록체인인가?
 
-## Tech Stack
+숨터는 중앙화된 웹2 데이터베이스나 이더리움과 같은 높은 수수료의 블록체인이 가진 양극단의 한계를 극복하기 위해 **WorldLand 네트워크**를 채택했습니다.
 
-- **Frontend:** Next.js (App Router), React, TailwindCSS, WebGL (custom pixel-art environment)
-- **Blockchain/Smart Contracts:** Solidity, Foundry (Forge/Cast)
+- **영구 보존:** 숨터 서비스가 종료되더라도 사용자의 읽고 배운 기록 생태계는 WorldLand 지갑에 평생 남습니다.
+- **압도적인 비용 효율:** 일반적인 매일의 독서 인증 트랜잭션의 가스비가 1원 미만으로 수렴하여 대규모 일상 서비스(Mass Adoption) 운영이 가능합니다.
+
+---
+
+## 🛠️ 기술 스택
+
+- **Client:** Next.js (App Router), React, TailwindCSS, WebGL
+- **Smart Contracts:** Solidity, Foundry (Forge/Cast)
 - **Network:** WorldLand EVM
 
-## Usage (Local Environment)
+---
 
-### Install Dependencies
+## 💻 로컬 환경설정 및 실행 방법
+
+### 1. 패키지 설치
 
 ```bash
 npm install
-# or
-yarn install
 ```
 
-### Foundry Setup (Smart Contracts)
+### 2. 컨트랙트 빌드 및 환경 설정
+
+스마트 컨트랙트 개발 도구인 Foundry를 설치해야 합니다. 빌드 및 테스트를 수행합니다.
 
 ```bash
 forge build
 forge test
 ```
 
-### Run Web Client
+### 3. 클라이언트 실행
+
+발급받은 환경변수를 `.env`(또는 `.env.local`)에 설정한 뒤 로컬 서버를 가동합니다.
 
 ```bash
 npm run dev
-# Running locally at http://localhost:3000
 ```
 
-## Presentation Materials
-
-Check the `private` folder for the Pitch Deck and Presentation Scripts.
-(Note: the private folder is excluded from version control, but PDFs and Markdown representations are created automatically during pitching flows.)
+서버 가동 후 `http://localhost:3000` 에서 프로덕트를 확인하실 수 있습니다.
