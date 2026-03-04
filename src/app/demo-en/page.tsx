@@ -1,8 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import type { ForestScene } from "@/game/ForestScene";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useConnection } from "@solana/wallet-adapter-react";
+import { getUmi, getStoredTreeAddress, createReadingGarden, mintReadingTree } from "@/lib/solana/cnft";
+import { recordReadingProof } from "@/lib/solana/proof";
+
+const WalletButton = dynamic(
+  () => import("@/components/WalletButton").then((m) => m.WalletButton),
+  { ssr: false }
+);
 
 const GameCanvas = dynamic(
   () => import("@/components/GameCanvas").then((m) => m.GameCanvas),
@@ -77,7 +86,13 @@ export default function DemoEnPage() {
   const [readingMinutes, setReadingMinutes] = useState(0);
   const [likes, setLikes] = useState<Record<string, boolean>>({});
   const [galleryUser, setGalleryUser] = useState<string | null>(null);
+  const [mintResult, setMintResult] = useState<{proofSig: string; mintSig?: string; treeAddress?: string} | null>(null);
+  const [mintError, setMintError] = useState<string | null>(null);
+  const [mintStep, setMintStep] = useState<string>("");
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const wallet = useWallet();
+  const { connection } = useConnection();
 
   const getScene = (): ForestScene | null => {
     return (window as any).__forestScene ?? null;
@@ -121,6 +136,45 @@ export default function DemoEnPage() {
     }
   };
 
+  const doRealMint = useCallback(async () => {
+    setMintError(null);
+    setMintResult(null);
+    try {
+      // Step 1: Record Proof of Reading
+      setMintStep("proof");
+      const proofSig = await recordReadingProof(connection, wallet, {
+        book: BOOK.title,
+        durationMinutes: readingMinutes || 4,
+        pagesRead: BOOK.totalPages,
+        sessionType: "group",
+      });
+
+      // Step 2: Ensure Merkle Tree exists
+      setMintStep("tree");
+      const endpoint = connection.rpcEndpoint;
+      const umi = getUmi(endpoint, wallet);
+      let treeAddress = getStoredTreeAddress();
+      if (!treeAddress) {
+        treeAddress = await createReadingGarden(umi);
+      }
+
+      // Step 3: Mint cNFT
+      setMintStep("mint");
+      const { signature: mintSig } = await mintReadingTree(
+        umi,
+        treeAddress,
+        BOOK.title,
+        readingMinutes || 4
+      );
+
+      setMintResult({ proofSig, mintSig, treeAddress });
+      setState("complete");
+    } catch (err: any) {
+      console.error("Minting error:", err);
+      setMintError(err?.message || "An error occurred during minting");
+    }
+  }, [connection, wallet, readingMinutes]);
+
   const submitQuiz = () => {
     if (selectedQuiz === null) return;
     if (selectedQuiz === QUIZ.answerIndex) {
@@ -129,7 +183,13 @@ export default function DemoEnPage() {
         setState("minting");
         setQuizResult(null);
         setSelectedQuiz(null);
-        setTimeout(() => setState("complete"), 2000);
+
+        if (wallet.connected && wallet.publicKey) {
+          doRealMint();
+        } else {
+          // Demo mode: 2-second mock
+          setTimeout(() => setState("complete"), 2000);
+        }
       }, 1200);
     } else {
       setQuizResult("wrong");
@@ -149,12 +209,20 @@ export default function DemoEnPage() {
     setImpression("");
     setGalleryUser(null);
     setLikes({});
+    setMintResult(null);
+    setMintError(null);
+    setMintStep("");
   };
 
   return (
     <main className="relative w-screen h-screen overflow-hidden bg-[#0a1628]">
       <div className="absolute inset-0 z-0 pointer-events-none [&>div]:!z-auto">
         <GameCanvas />
+      </div>
+
+      {/* Wallet button */}
+      <div className="absolute top-4 left-4 z-20">
+        <WalletButton />
       </div>
 
       {/* Header */}
@@ -318,11 +386,48 @@ export default function DemoEnPage() {
           {/* Minting modal */}
           {state === "minting" && (
             <div className="bg-gray-900/90 backdrop-blur-md rounded-2xl p-10 w-full max-w-md border border-gray-700/50 shadow-2xl text-center">
-              <div className="mb-5">
-                <div className="w-20 h-20 mx-auto border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-              </div>
-              <h2 className="text-xl font-bold text-white mb-2">Minting as cNFT...</h2>
-              <p className="text-base text-gray-400">Permanently storing your reading achievement on the blockchain</p>
+              {mintError ? (
+                <>
+                  <div className="mb-5 text-red-400 text-4xl">!</div>
+                  <h2 className="text-xl font-bold text-white mb-2">Minting Failed</h2>
+                  <p className="text-sm text-red-400/80 mb-5 break-all">{mintError}</p>
+                  <button
+                    onClick={() => { setMintError(null); doRealMint(); }}
+                    className="px-8 py-3 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-semibold rounded-xl transition-all active:scale-[0.98]"
+                  >
+                    Retry
+                  </button>
+                </>
+              ) : wallet.connected ? (
+                <>
+                  <div className="mb-5">
+                    <div className="w-20 h-20 mx-auto border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+                  </div>
+                  <h2 className="text-xl font-bold text-white mb-4">Minting as cNFT...</h2>
+                  <div className="flex flex-col gap-2 text-left">
+                    <div className={`flex items-center gap-2 text-sm ${mintStep === "proof" ? "text-emerald-400" : mintStep === "tree" || mintStep === "mint" ? "text-gray-500" : "text-gray-600"}`}>
+                      <span>{mintStep === "proof" ? "⏳" : mintStep === "tree" || mintStep === "mint" ? "✓" : "○"}</span>
+                      <span>Recording Proof of Reading...</span>
+                    </div>
+                    <div className={`flex items-center gap-2 text-sm ${mintStep === "tree" ? "text-emerald-400" : mintStep === "mint" ? "text-gray-500" : "text-gray-600"}`}>
+                      <span>{mintStep === "tree" ? "⏳" : mintStep === "mint" ? "✓" : "○"}</span>
+                      <span>Creating Reading Garden...</span>
+                    </div>
+                    <div className={`flex items-center gap-2 text-sm ${mintStep === "mint" ? "text-emerald-400" : "text-gray-600"}`}>
+                      <span>{mintStep === "mint" ? "⏳" : "○"}</span>
+                      <span>Minting cNFT...</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="mb-5">
+                    <div className="w-20 h-20 mx-auto border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+                  </div>
+                  <h2 className="text-xl font-bold text-white mb-2">Minting as cNFT...</h2>
+                  <p className="text-base text-gray-400">Permanently storing your reading achievement on the blockchain</p>
+                </>
+              )}
             </div>
           )}
 
@@ -404,6 +509,39 @@ export default function DemoEnPage() {
                   <span className="text-[9px]" style={{ color: "#5C5347" }}>{new Date().toLocaleDateString("en-US", { year: "numeric", month: "2-digit", day: "2-digit" })}</span>
                 </div>
               </div>
+
+              {mintResult && (
+                <div className="w-full max-w-[300px] flex flex-col gap-2 text-xs">
+                  <a
+                    href={`https://explorer.solana.com/tx/${mintResult.proofSig}?cluster=devnet`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-400/70 hover:text-emerald-400 underline truncate"
+                  >
+                    Proof of Reading tx: {mintResult.proofSig.slice(0, 20)}...
+                  </a>
+                  {mintResult.mintSig && (
+                    <a
+                      href={`https://explorer.solana.com/tx/${mintResult.mintSig}?cluster=devnet`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-400/70 hover:text-emerald-400 underline truncate"
+                    >
+                      cNFT Mint tx: {mintResult.mintSig.slice(0, 20)}...
+                    </a>
+                  )}
+                  {mintResult.treeAddress && (
+                    <a
+                      href={`https://explorer.solana.com/address/${mintResult.treeAddress}?cluster=devnet`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-400/70 hover:text-emerald-400 underline truncate"
+                    >
+                      Reading Garden: {mintResult.treeAddress.slice(0, 20)}...
+                    </a>
+                  )}
+                </div>
+              )}
 
               <button
                 onClick={closeComplete}
