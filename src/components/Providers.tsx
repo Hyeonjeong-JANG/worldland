@@ -4,17 +4,25 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, createContext, useContext, ReactNode } from "react";
 import { BrowserProvider, Signer } from "ethers";
 
-// WorldLand EVM config
-const WORLDLAND_CHAIN_ID = 10395; 
-const WORLDLAND_HEX_CHAIN_ID = `0x289B`; // 10395 in hex
-const WORLDLAND_RPC_URL = "https://gwangju.worldland.foundation";
-const WORLDLAND_CHAIN_NAME = "WorldLand Testnet";
+// TODO: Production Deployment - Change these back to WorldLand Testnet/Mainnet
+const WORLDLAND_CHAIN_ID = 31337; 
+const WORLDLAND_HEX_CHAIN_ID = `0x7A69`; // 31337 in hex
+const WORLDLAND_RPC_URL = "http://127.0.0.1:8545"; // Local Anvil
+const WORLDLAND_CHAIN_NAME = "Anvil Local Testnet (Sumteo)";
 const WORLDLAND_NATIVE_CURRENCY = {
-  name: "TWLC",
-  symbol: "TWLC",
+  name: "Local ETH",
+  symbol: "ETH",
   decimals: 18,
 };
-const WORLDLAND_BLOCK_EXPLORER = "https://testscan.worldland.foundation";
+const WORLDLAND_BLOCK_EXPLORER = "http://localhost:8545";
+
+// WorldLand Testnet (Gwangju) Reference 
+// const WORLDLAND_CHAIN_ID = 10395; 
+// const WORLDLAND_HEX_CHAIN_ID = `0x289B`; // 10395 in hex
+// const WORLDLAND_RPC_URL = "https://gwangju.worldland.foundation";
+// const WORLDLAND_CHAIN_NAME = "WorldLand Testnet";
+// const WORLDLAND_NATIVE_CURRENCY = { name: "TWLC", symbol: "TWLC", decimals: 18 };
+// const WORLDLAND_BLOCK_EXPLORER = "https://testscan.worldland.foundation";
 
 interface WalletContextState {
   address: string | null;

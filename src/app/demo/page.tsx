@@ -16,6 +16,13 @@ const GameCanvas = dynamic(
   { ssr: false }
 );
 
+// TODO: Update this address when deploying to WorldLand Testnet/Mainnet
+const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+const CONTRACT_ABI = [
+  "function mintTree(string memory tokenURI, string memory proofData) public returns (uint256)",
+  "event TreeMinted(address indexed reader, uint256 indexed tokenId, string proofData)"
+];
+
 type DemoState =
   | "idle"
   | "reading"
@@ -141,11 +148,10 @@ export default function DemoPage() {
 
       setMintStep("proof");
       const memo = `SUMTEO Proof of Reading: "${BOOK.title}" for ${Math.max(readingMinutes, 4)} mins`;
-      const tx = await signer.sendTransaction({
-        to: address,
-        value: 0,
-        data: ethers.hexlify(ethers.toUtf8Bytes(memo)),
-      });
+      const tokenURI = `https://sumteo.com/api/metadata/${BOOK.title.replace(/\s+/g, '-').toLowerCase()}`;
+      
+      const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+      const tx = await contract.mintTree(tokenURI, memo);
 
       setMintStep("tree");
       await new Promise(r => setTimeout(r, 600));
@@ -153,7 +159,7 @@ export default function DemoPage() {
       setMintStep("mint");
       const receipt = await tx.wait();
 
-      setMintResult({ proofSig: receipt?.hash || tx.hash, treeAddress: "WorldLand NFT Collection" });
+      setMintResult({ proofSig: receipt?.hash || tx.hash, treeAddress: CONTRACT_ADDRESS });
       setState("complete");
     } catch (err: any) {
       console.error("Minting error:", err);
