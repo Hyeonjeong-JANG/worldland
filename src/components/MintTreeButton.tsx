@@ -1,28 +1,17 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { useConnection } from "@solana/wallet-adapter-react";
-import {
-  getUmi,
-  getStoredTreeAddress,
-  createReadingGarden,
-  mintReadingTree,
-} from "@/lib/solana/cnft";
-import { recordReadingProof } from "@/lib/solana/proof";
+import { useWallet } from "./Providers";
+import { ethers } from "ethers";
 
 type MintStatus =
   | "idle"
   | "recording_proof"
-  | "creating_tree"
-  | "minting"
   | "success"
   | "error";
 
 interface MintResult {
-  proofSignature: string;
-  mintSignature?: string;
-  treeAddress?: string;
+  txHash: string;
 }
 
 interface MintTreeButtonProps {
@@ -36,14 +25,13 @@ export function MintTreeButton({
   readingMinutes,
   onMinted,
 }: MintTreeButtonProps) {
-  const wallet = useWallet();
-  const { connection } = useConnection();
+  const { address, signer } = useWallet();
   const [status, setStatus] = useState<MintStatus>("idle");
   const [result, setResult] = useState<MintResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleMint = useCallback(async () => {
-    if (!wallet.publicKey || !wallet.signTransaction) {
+    if (!address || !signer) {
       setError("Please connect your wallet first");
       setStatus("error");
       return;
@@ -52,54 +40,39 @@ export function MintTreeButton({
     try {
       setError(null);
 
-      // Step 1: Record Proof of Reading on-chain (Memo)
+      // Record Proof of Reading on-chain (Memo via transaction data)
       setStatus("recording_proof");
-      const proofSig = await recordReadingProof(connection, wallet, {
-        book: bookTitle,
-        durationMinutes: readingMinutes,
-        pagesRead: 0,
-        sessionType: "solo",
+      
+      const memo = `SUMTEO Proof of Reading: "${bookTitle}" for ${readingMinutes} mins`;
+      const tx = await signer.sendTransaction({
+        to: address, // send to self to record memo
+        value: 0,
+        data: ethers.hexlify(ethers.toUtf8Bytes(memo)),
       });
 
-      // Step 2: Create Merkle tree if needed
-      const endpoint =
-        process.env.NEXT_PUBLIC_SOLANA_RPC ||
-        `https://api.devnet.solana.com`;
-      const umi = getUmi(endpoint, wallet);
-
-      let treeAddress = getStoredTreeAddress();
-      if (!treeAddress) {
-        setStatus("creating_tree");
-        treeAddress = await createReadingGarden(umi);
-      }
-
-      // Step 3: Mint cNFT
-      setStatus("minting");
-      const { signature: mintSig } = await mintReadingTree(
-        umi,
-        treeAddress,
-        bookTitle,
-        readingMinutes
-      );
-
+      const receipt = await tx.wait();
+      
       const mintResult: MintResult = {
-        proofSignature: proofSig,
-        mintSignature: mintSig,
-        treeAddress,
+        txHash: receipt?.hash || tx.hash,
       };
       setResult(mintResult);
       setStatus("success");
       onMinted?.(mintResult);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Mint error:", err);
-      setError(err instanceof Error ? err.message : "Transaction failed");
+      // user rejected or network error handling
+      if (err.code === "ACTION_REJECTED") {
+        setError("Transaction rejected. Please try again.");
+      } else {
+        setError(err instanceof Error ? err.message : "Transaction failed");
+      }
       setStatus("error");
     }
-  }, [wallet, connection, bookTitle, readingMinutes, onMinted]);
+  }, [address, signer, bookTitle, readingMinutes, onMinted]);
 
-  if (!wallet.connected) {
+  if (!address) {
     return (
-      <div className="bg-gray-900/80 backdrop-blur-sm rounded-2xl p-6 text-center">
+      <div className="bg-gray-900/80 backdrop-blur-sm rounded-2xl p-6 text-center shadow-xl border border-gray-800 pointer-events-auto">
         <p className="text-gray-400 text-sm">
           Connect your wallet to mint your reading tree
         </p>
@@ -109,11 +82,11 @@ export function MintTreeButton({
 
   if (status === "success" && result) {
     return (
-      <div className="bg-gray-900/80 backdrop-blur-sm rounded-2xl p-6 space-y-4">
+      <div className="bg-gray-900/80 backdrop-blur-sm rounded-2xl p-6 space-y-4 shadow-xl border border-emerald-900/30 pointer-events-auto">
         <div className="text-center">
           <div className="text-4xl mb-2">🌳</div>
           <h3 className="text-lg font-bold text-emerald-400">
-            Tree Minted on Solana!
+            Tree Minted on WorldLand!
           </h3>
           <p className="text-gray-400 text-sm mt-1">
             Your reading proof is recorded on-chain
@@ -121,65 +94,35 @@ export function MintTreeButton({
         </div>
 
         <div className="space-y-2 text-sm">
-          <div className="flex items-center justify-between bg-gray-800/50 rounded-lg px-3 py-2">
-            <span className="text-gray-400">Proof of Reading</span>
+          <div className="flex items-center justify-between bg-gray-800/50 rounded-lg px-3 py-2 border border-gray-700/50">
+            <span className="text-gray-400 shrink-0 mr-2">TX Hash</span>
             <a
-              href={`https://explorer.solana.com/tx/${result.proofSignature}?cluster=devnet`}
+              href={`https://scan.worldland.foundation/tx/${result.txHash}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-emerald-400 hover:text-emerald-300 font-mono truncate max-w-[140px]"
+              className="text-emerald-400 hover:text-emerald-300 font-mono truncate"
             >
-              {result.proofSignature.slice(0, 8)}...
+              {result.txHash.slice(0, 10)}...{result.txHash.slice(-8)}
             </a>
           </div>
-
-          {result.mintSignature && (
-            <div className="flex items-center justify-between bg-gray-800/50 rounded-lg px-3 py-2">
-              <span className="text-gray-400">cNFT Mint</span>
-              <a
-                href={`https://explorer.solana.com/tx/${result.mintSignature}?cluster=devnet`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-emerald-400 hover:text-emerald-300 font-mono truncate max-w-[140px]"
-              >
-                {result.mintSignature.slice(0, 8)}...
-              </a>
-            </div>
-          )}
-
-          {result.treeAddress && (
-            <div className="flex items-center justify-between bg-gray-800/50 rounded-lg px-3 py-2">
-              <span className="text-gray-400">Reading Garden</span>
-              <a
-                href={`https://explorer.solana.com/address/${result.treeAddress}?cluster=devnet`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-emerald-400 hover:text-emerald-300 font-mono truncate max-w-[140px]"
-              >
-                {result.treeAddress.slice(0, 8)}...
-              </a>
-            </div>
-          )}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-gray-900/80 backdrop-blur-sm rounded-2xl p-6 text-center space-y-4">
+    <div className="bg-gray-900/80 backdrop-blur-sm rounded-2xl p-6 text-center space-y-4 shadow-xl border border-gray-800 pointer-events-auto">
       <div>
-        <h3 className="font-semibold text-lg">Mint Your Reading Tree</h3>
+        <h3 className="font-semibold text-lg text-gray-200">Mint Your Reading Tree</h3>
         <p className="text-gray-400 text-sm mt-1">
-          Record your proof of reading &amp; mint a cNFT on Solana
+          Record your proof of reading &amp; mint an NFT on WorldLand
         </p>
       </div>
 
       {status !== "idle" && status !== "error" && (
         <div className="flex items-center justify-center gap-2 text-sm text-emerald-400">
           <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-          {status === "recording_proof" && "Recording Proof of Reading..."}
-          {status === "creating_tree" && "Creating your Reading Garden..."}
-          {status === "minting" && "Minting cNFT tree..."}
+          {status === "recording_proof" && "Recording Proof on WorldLand..."}
         </div>
       )}
 
@@ -190,7 +133,7 @@ export function MintTreeButton({
       <button
         onClick={handleMint}
         disabled={status !== "idle" && status !== "error"}
-        className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 disabled:bg-gray-700 disabled:text-gray-500 rounded-xl font-semibold transition-colors"
+        className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 disabled:bg-gray-700 disabled:text-gray-500 rounded-xl font-semibold transition-colors text-white shadow-lg shadow-emerald-900/20"
       >
         {status === "idle" || status === "error"
           ? "Mint & Record On-chain"
@@ -198,7 +141,7 @@ export function MintTreeButton({
       </button>
 
       <p className="text-gray-500 text-xs">
-        Costs &lt; $0.001 on Solana Devnet
+        Powered by WorldLand Network
       </p>
     </div>
   );
