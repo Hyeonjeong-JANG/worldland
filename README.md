@@ -1,66 +1,61 @@
-## Foundry
+# SUMTEO (WorldLand Version)
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+**"Together, we read to the end."**
+A Social Reading & Utility Platform leveraging the WorldLand EVM for "Proof of Finish".
 
-Foundry consists of:
+## Vision
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+SUMTEO digitizes the focus environment of a library or a cafe. Our platform addresses the problem where 60% of adults finish zero books a year by creating a shared online reading space. Users can see others focusing around them, acting as social pressure and motivation.
+Once a user finishes reading a book and verifies it with a community-generated quiz, the completion record is permanently minted as an immutable blockchain transaction on the WorldLand network.
 
-## Documentation
+## Why WorldLand?
 
-https://book.getfoundry.sh/
+Unlike traditional Web2 setups where a user's reading legacy is lost if a company shuts down, or legacy blockchains like Ethereum where transaction fees can cost several dollars, WorldLand perfectly solves both. By using WorldLand EVM:
 
-## Usage
+1. Users own their data forever.
+2. Transaction fees are less than a fraction of a cent (< 0.1 KRW).
+   This unbeatable cost vs permanence ratio makes WorldLand the only logical foundation for a daily-habit utility like reading.
 
-### Build
+## WorldLand Grant Alignment
 
-```shell
-$ forge build
+1. **Wallet Growth & Frictionless Onboarding:**
+   Through Account Abstraction (AA), users automatically get a Web3 wallet in the background the moment they sign up. This bridges millions of Web2 non-crypto users into the WorldLand ecosystem effortlessly.
+2. **Sustainable Participation:**
+   Unlike one-off token mining drops, SUMTEO creates sustainable, highly valuable Daily Active Transactions on the network whenever a user engages with their reading habits.
+3. **Mass Ecosystem Expansion:**
+   By targeting a universal everyday habit (reading), we penetrate the mass market out of standard crypto investors.
+
+## Tech Stack
+
+- **Frontend:** Next.js (App Router), React, TailwindCSS, WebGL (custom pixel-art environment)
+- **Blockchain/Smart Contracts:** Solidity, Foundry (Forge/Cast)
+- **Network:** WorldLand EVM
+
+## Usage (Local Environment)
+
+### Install Dependencies
+
+```bash
+npm install
+# or
+yarn install
 ```
 
-### Test
+### Foundry Setup (Smart Contracts)
 
-```shell
-$ forge test
+```bash
+forge build
+forge test
 ```
 
-### Format
+### Run Web Client
 
-```shell
-$ forge fmt
+```bash
+npm run dev
+# Running locally at http://localhost:3000
 ```
 
-### Gas Snapshots
+## Presentation Materials
 
-```shell
-$ forge snapshot
-```
-
-### Anvil
-
-```shell
-$ anvil
-```
-
-### Deploy
-
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
-
-### Cast
-
-```shell
-$ cast <subcommand>
-```
-
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+Check the `private` folder for the Pitch Deck and Presentation Scripts.
+(Note: the private folder is excluded from version control, but PDFs and Markdown representations are created automatically during pitching flows.)
